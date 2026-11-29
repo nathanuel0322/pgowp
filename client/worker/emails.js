@@ -71,32 +71,54 @@ function detailsTable(b, { forOwner }) {
     </table>`;
 }
 
-export async function sendBookingConfirmation(env, booking, team = []) {
-    const resend = new Resend(env.RESEND_KEY);
-    const firstName = booking.customer_name.split(" ")[0];
+// The owner's note to every customer, in bold in their confirmation. Their own words: keep them as written.
+const CUSTOMER_NOTE =
+    "Hello, thanks so much for choosing us. Can you please send me the birthday child / Guest of Honor's name, age they are turning if a Birthday, and t-shirt size. Also please remember your balance is due on arrival, which is the 2nd half to your deposit, preferably in cash. Please make sure to save 5 car spaces for parking please, and thanks.";
 
-    const customerHtml = layout(
-        "You're booked!",
-        `<p style="margin:0 0 12px;">Hi ${escapeHtml(firstName)}, thanks for booking with us. Your deposit is in and your date is locked.</p>
-        ${detailsTable(booking, { forOwner: false })}
-        <p style="margin:0 0 12px;">The remaining balance is due when we arrive. Add-ons, extra children and any travel or holiday surcharges are settled on the day.</p>
-        <p style="margin:0 0 12px;">Please have at least 5 car lengths of parking ready for the trailer.</p>
-        <p style="margin:0 0 12px;"><strong>Cancellation policy:</strong> we have a 48-hour cancellation policy. If you cancel with less than 48 hours' notice or miss your party, the deposit is non-refundable.</p>
-        <p style="margin:0;">Need to change something? Call or text ${PHONE}, or just reply to this email.</p>`
-    );
+// The customer's confirmation, for online bookings and for bookings the team adds on /admin.
+function customerConfirmation(booking) {
+    const firstName = booking.customer_name.split(" ")[0];
+    const booked = booking.paid_cents > 0 ? "Your deposit is in, and your date is locked." : "Your date is booked.";
+    return {
+        from: FROM,
+        to: booking.customer_email,
+        replyTo: OWNER,
+        subject: `Your ${booking.package_name} is booked`,
+        html: layout(
+            "You're booked!",
+            `<p style="margin:0 0 12px;">Hi ${escapeHtml(firstName)}, ${booked}</p>
+            <p style="margin:0 0 12px;"><strong>${escapeHtml(CUSTOMER_NOTE)}</strong></p>
+            ${detailsTable(booking, { forOwner: false })}
+            <p style="margin:0 0 12px;">Add-ons, extra children and any travel or holiday surcharges are settled on the day.</p>
+            <p style="margin:0 0 12px;"><strong>Cancellation policy:</strong> we have a 48-hour cancellation policy. If you cancel with less than 48 hours' notice or miss your party, the deposit is non-refundable.</p>
+            <p style="margin:0;">Need to change something? Call or text ${PHONE}, or just reply to this email.</p>`
+        ),
+    };
+}
+
+// Sent from /admin for bookings the team adds or confirms by hand. Throws when it doesn't go out.
+export async function sendCustomerConfirmation(env, booking) {
+    if (env.NODE_ENV === "development") {
+        console.log(`Confirmation for ${booking.customer_email}: ${booking.package_name}, ${describeWhen(booking)}`);
+        return;
+    }
+    const { error } = await new Resend(env.RESEND_KEY).emails.send(customerConfirmation(booking));
+    if (error) throw new Error(`Resend: ${error.message ?? JSON.stringify(error)}`);
+}
+
+export async function sendBookingConfirmation(env, booking, team = []) {
+    if (env.NODE_ENV === "development") {
+        console.log(`Confirmation for ${booking.customer_email} and the team: ${booking.package_name}, ${describeWhen(booking)}`);
+        return;
+    }
+    const resend = new Resend(env.RESEND_KEY);
     const ownerHtml = layout(
         `New booking: ${booking.package_name}`,
         `<p style="margin:0 0 12px;">A new party was booked online and the deposit was paid.</p>${detailsTable(booking, { forOwner: true })}`
     );
 
     const results = await Promise.all([
-        resend.emails.send({
-            from: FROM,
-            to: booking.customer_email,
-            replyTo: OWNER,
-            subject: `Your ${booking.package_name} is booked`,
-            html: customerHtml,
-        }),
+        resend.emails.send(customerConfirmation(booking)),
         resend.emails.send({
             from: FROM,
             to: teamRecipients(team),

@@ -20,7 +20,7 @@ import {
     zonedToUtc,
 } from "../src/lib/booking.ts";
 import { catalogFrom, parseCatalog } from "../src/lib/catalog.ts";
-import { sendBookingConfirmation, sendLoginLink, sendOwnerAlert, sendReminder } from "./emails.js";
+import { sendBookingConfirmation, sendCustomerConfirmation, sendLoginLink, sendOwnerAlert, sendReminder } from "./emails.js";
 import { ALLOWED_ORIGINS, EMAIL_PATTERN, describeWhen, dollars, jsonResponse, verifyTurnstile } from "./shared.js";
 
 // Not imported from src/site.ts, which reads Vite-only import.meta.env.
@@ -750,6 +750,9 @@ async function handleAdminCreateBooking(request, env) {
 
     const name = text(body.name, 100);
     if (!name) return fail("Enter the customer's name.");
+    const email = text(body.email, 254).toLowerCase();
+    const sendConfirmation = body.send_confirmation === true;
+    if ((email || sendConfirmation) && !EMAIL_PATTERN.test(email)) return fail("Check the customer's email address.");
 
     const settings = await loadSettings(env.DB);
     const booking = await insertBooking(env.DB, {
@@ -762,7 +765,7 @@ async function handleAdminCreateBooking(request, env) {
         package_name: packageName,
         add_ons: addOns,
         customer_name: name,
-        customer_email: text(body.email, 254).toLowerCase(),
+        customer_email: email,
         customer_phone: text(body.phone, 30),
         address: text(body.address, 300),
         notes: text(body.notes, 2000),
@@ -774,7 +777,43 @@ async function handleAdminCreateBooking(request, env) {
         deposit_cents: paidCents,
         paid_cents: paidCents,
     });
-    return jsonResponse({ body: { booking: toApi(booking) }, status: 201 });
+    if (!sendConfirmation) return jsonResponse({ body: { booking: toApi(booking) }, status: 201 });
+    const sent = await emailConfirmation(env, booking);
+    return jsonResponse({
+        body: sent.error ? { booking: toApi(booking), emailError: sent.error } : { booking: toApi(sent.booking) },
+        status: 201,
+    });
+}
+
+// Emails the customer their confirmation (with the owner's note) from /admin. Claimed first, so a double tap can't
+// send it twice; given back if Resend fails.
+async function emailConfirmation(env, current) {
+    if (current.status !== "confirmed") return { error: "Only confirmed bookings can be emailed a confirmation." };
+    if (!EMAIL_PATTERN.test(current.customer_email)) return { error: "This booking has no valid customer email." };
+    const now = Date.now();
+    const claimed = await updateBooking(
+        env.DB,
+        current.id,
+        { confirmation_sent_at: now },
+        `AND status = 'confirmed' AND (confirmation_sent_at IS NULL OR confirmation_sent_at < ${now - 60000})`
+    );
+    if (!claimed) return { error: "A confirmation was just sent. Wait a minute before sending another." };
+    try {
+        await sendCustomerConfirmation(env, toApi(claimed));
+        return { booking: claimed };
+    } catch (error) {
+        console.error(`Confirmation email for booking ${current.id} failed:`, error);
+        await updateBooking(env.DB, current.id, { confirmation_sent_at: current.confirmation_sent_at ?? null }, `AND confirmation_sent_at = ${now}`);
+        return { error: "The confirmation email didn't go out. Please try again." };
+    }
+}
+
+async function handleAdminSendConfirmation(request, env, id) {
+    const current = await env.DB.prepare("SELECT * FROM bookings WHERE id = ?1").bind(id).first();
+    if (!current) return fail("Booking not found.", 404);
+    const sent = await emailConfirmation(env, current);
+    if (sent.error) return fail(sent.error);
+    return jsonResponse({ body: { booking: toApi(sent.booking) } });
 }
 
 // Cancel, postpone, restore, reschedule, record payments or edit notes. Postponed bookings keep their old date and
@@ -984,8 +1023,12 @@ export async function routeBooking(request, env, url) {
         if (path.startsWith("/api/admin/")) {
             const me = await adminUser(request, env);
             if (!me) return fail("Please sign in again.", 401);
-            const [, , , resource, id] = path.split("/");
+            const [, , , resource, id, action] = path.split("/");
             if (id !== undefined && !UUID.test(id)) return fail("Not Found", 404);
+            if (resource === "bookings" && action !== undefined) {
+                if (id && action === "confirmation" && method === "POST") return await handleAdminSendConfirmation(request, env, id);
+                return fail("Not Found", 404);
+            }
             if (resource === "bookings") {
                 if (!id && method === "GET") return await handleAdminListBookings(request, env);
                 if (!id && method === "POST") return await handleAdminCreateBooking(request, env);
