@@ -63,6 +63,9 @@ Cloudflare Pages builds and deploys on every push to `master`.
   and can do everything the owner can. Workers don't sign in: they get a calendar link and, if they have an email,
   the booking emails. People are added and removed under Team & calendars. Sessions and the owner's feed link are
   signed with `BOOKING_SECRET`, falling back to the Pages project's existing `JWT_SECRET`.
+- Manual bookings take no payment. Add booking can email the customer (`customerConfirmation` in `emails.js`, with the
+  owner's bold note), and Send confirmation does the same on a card. Cards also have Text back, Email back and Copy
+  number. The `tel:` link is a clean +1 number: which app answers it is a phone setting.
 - Calendars: everyone on the team (managers and workers) has their own random feed link
   (`/api/booking/calendar.ics?token=`). The dashboard texts them a `/calendar?token=` page with Apple and Google
   Calendar buttons. Google refreshes subscribed calendars only every several hours; Apple is quicker.
