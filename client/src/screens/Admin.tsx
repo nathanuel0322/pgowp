@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MdContentCopy, MdLogout, MdOpenInNew, MdPhone, MdPlace, MdSms } from "react-icons/md";
+import { MdContentCopy, MdEmail, MdLogout, MdOpenInNew, MdPhone, MdPlace, MdSms } from "react-icons/md";
 import { apilink, toastError, toastSuccess } from "../GlobalFunctions";
 import { field } from "../components/booking/field";
 import Turnstile, { TurnstileHandle } from "../components/Turnstile";
@@ -44,6 +44,16 @@ interface Booking {
     total_cents: number;
     paid_cents: number;
     stripe_payment_intent: string | null;
+    confirmation_sent_at: string | null;
+}
+
+// A typed phone number as a tel:/sms: target: +1 and ten digits for US numbers, which calling apps such as GoDaddy's
+// read more reliably than "(718) 555-0100". Which app opens is the phone's default calling and texting app.
+function phoneTarget(phone: string) {
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length === 10) return `+1${digits}`;
+    if (digits.length === 11 && digits.startsWith("1")) return `+${digits}`;
+    return digits || phone;
 }
 
 interface Blocked {
@@ -344,7 +354,6 @@ const FILTERS = {
     // Every postponed party, whatever date it was first booked for, until it gets a new date or is cancelled.
     postponed: { label: "Postponed", query: () => "status=postponed" },
     past: { label: "Past", query: () => `from=${addDays(today(), -120)}&to=${addDays(today(), -1)}&status=confirmed` },
-    postponed: { label: "Postponed", query: () => "status=postponed" },
     cancelled: { label: "Cancelled", query: () => `from=${addDays(today(), -120)}&status=cancelled` },
 } as const;
 
@@ -450,11 +459,27 @@ function BookingCard({ booking: b, session, onChange }: { booking: Booking; sess
         }
     };
 
+    const [sending, setSending] = useState(false);
+    const sendConfirmation = async () => {
+        if (b.confirmation_sent_at && !window.confirm(`${b.customer_name} was already sent a confirmation. Send it again?`)) return;
+        setSending(true);
+        try {
+            const { booking } = await api<{ booking: Booking }>(`/admin/bookings/${b.id}/confirmation`, { method: "POST" });
+            onChange(booking);
+            toastSuccess(`Confirmation emailed to ${b.customer_email}.`);
+        } catch (error) {
+            toastError((error as Error).message);
+        } finally {
+            setSending(false);
+        }
+    };
+    const replySubject = `Your ${b.package_name} on ${formatDate(start.date)}`;
+
     const due = b.total_cents - b.paid_cents;
     const badge =
         b.status === "confirmed"
             ? "bg-emerald-500/15 text-emerald-300"
-            : b.status === "pending" || b.status === "postponed"
+            : b.status === "pending"
             ? "bg-amber-500/15 text-amber-300"
             : b.status === "postponed"
             ? "bg-sky-500/15 text-sky-300"
@@ -491,7 +516,7 @@ function BookingCard({ booking: b, session, onChange }: { booking: Booking; sess
             </div>
             <div className="mt-3 grid gap-1.5 text-sm text-fog sm:grid-cols-2">
                 {b.customer_phone && (
-                    <a href={`tel:${b.customer_phone}`} className="flex items-center gap-2 hover:text-white">
+                    <a href={`tel:${phoneTarget(b.customer_phone)}`} className="flex items-center gap-2 hover:text-white">
                         <MdPhone className="text-gold" aria-hidden /> {b.customer_phone}
                     </a>
                 )}
@@ -524,6 +549,34 @@ function BookingCard({ booking: b, session, onChange }: { booking: Booking; sess
                 </p>
             )}
             {b.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-white/85"><span className="text-fog">Customer notes: </span>{b.notes}</p>}
+            {(b.customer_phone || b.customer_email) && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                    {b.customer_phone && (
+                        <a href={`sms:${phoneTarget(b.customer_phone)}`} className="btn-ghost !px-3 !py-1.5 !text-xs">
+                            <MdSms aria-hidden /> Text back
+                        </a>
+                    )}
+                    {b.customer_email && (
+                        <a href={`mailto:${b.customer_email}?subject=${encodeURIComponent(replySubject)}`} className="btn-ghost !px-3 !py-1.5 !text-xs">
+                            <MdEmail aria-hidden /> Email back
+                        </a>
+                    )}
+                    {b.customer_phone && (
+                        <button
+                            type="button"
+                            className="btn-ghost !px-3 !py-1.5 !text-xs"
+                            onClick={() =>
+                                navigator.clipboard
+                                    .writeText(b.customer_phone)
+                                    .then(() => toastSuccess("Number copied. Paste it into GoDaddy Conversations."))
+                                    .catch(() => toastError("Couldn't copy the number."))
+                            }
+                        >
+                            <MdContentCopy aria-hidden /> Copy number
+                        </button>
+                    )}
+                </div>
+            )}
             {b.admin_notes && <p className="mt-2 whitespace-pre-wrap text-sm text-gold-soft"><span className="text-fog">Team notes: </span>{b.admin_notes}</p>}
             <p className="mt-3 text-sm">
                 <span className="text-fog">Total</span> <span className="text-white">{money(b.total_cents)}</span>
@@ -631,6 +684,11 @@ function BookingCard({ booking: b, session, onChange }: { booking: Booking; sess
                             Cancel booking
                         </button>
                     )}
+                    {b.status === "confirmed" && b.customer_email && (
+                        <button type="button" className="btn-ghost !px-4 !py-2" disabled={sending} onClick={sendConfirmation}>
+                            <MdEmail aria-hidden /> {sending ? "Sending..." : b.confirmation_sent_at ? "Resend confirmation" : "Send confirmation"}
+                        </button>
+                    )}
                     {b.stripe_payment_intent && (
                         <a
                             href={`https://dashboard.stripe.com/payments/${b.stripe_payment_intent}`}
@@ -666,6 +724,7 @@ function AddBooking({ session, onAdded }: { session: AdminSession; onAdded(): vo
         admin_notes: "",
         total: "",
         paid: "0",
+        send_confirmation: true,
     });
     const [addOns, setAddOns] = useState<AddOnChoice[]>([]);
     const [busy, setBusy] = useState(false);
@@ -676,11 +735,13 @@ function AddBooking({ session, onAdded }: { session: AdminSession; onAdded(): vo
         e.preventDefault();
         setBusy(true);
         try {
-            await api("/admin/bookings", {
+            const sendConfirmation = form.send_confirmation && !!form.email.trim();
+            const { emailError } = await api<{ emailError?: string }>("/admin/bookings", {
                 method: "POST",
-                body: JSON.stringify({ ...form, addOns: custom ? [] : addOns }),
+                body: JSON.stringify({ ...form, send_confirmation: sendConfirmation, addOns: custom ? [] : addOns }),
             });
-            toastSuccess("Booking added.");
+            if (emailError) toastError(`Booking added, but ${emailError.charAt(0).toLowerCase()}${emailError.slice(1)} Use Send confirmation on the booking.`);
+            else toastSuccess(sendConfirmation ? `Booking added and confirmation emailed to ${form.email.trim()}.` : "Booking added.");
             onAdded();
         } catch (error) {
             toastError((error as Error).message);
@@ -693,7 +754,8 @@ function AddBooking({ session, onAdded }: { session: AdminSession; onAdded(): vo
         <form onSubmit={save} className="card grid gap-4 p-6 sm:grid-cols-2 sm:p-8">
             <p className="text-sm text-fog sm:col-span-2">
                 For phone bookings, school and corporate events, or anything booked outside the website. These block the time
-                slot online right away. No emails are sent.
+                slot online right away. No payment is taken. With an email and the box below ticked, the customer gets their
+                confirmation email.
             </p>
             <label className="grid gap-2 text-sm font-semibold text-white/85">
                 Party
@@ -794,6 +856,15 @@ function AddBooking({ session, onAdded }: { session: AdminSession; onAdded(): vo
                 Team notes
                 <span className="text-xs font-normal text-fog">Shown in the team's calendars, never to the customer.</span>
                 <textarea rows={2} value={form.admin_notes} onChange={(e) => set({ admin_notes: e.target.value })} className={field} />
+            </label>
+            <label className="flex items-center gap-2 text-sm text-white/85 sm:col-span-2">
+                <input
+                    type="checkbox"
+                    checked={form.send_confirmation}
+                    onChange={(e) => set({ send_confirmation: e.target.checked })}
+                    className="accent-[#ffb02e]"
+                />
+                Email the customer their confirmation{!form.email.trim() && form.send_confirmation && " (enter their email above)"}
             </label>
             <button type="submit" className="btn-gold sm:col-span-2 sm:w-fit" disabled={busy}>
                 {busy ? "Saving..." : "Add booking"}
