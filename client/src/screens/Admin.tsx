@@ -10,6 +10,7 @@ import {
     addDays,
     formatDate,
     formatTime,
+    quoteBooking,
     type AddOnChoice,
     type BookingSettings,
     type PricedLine,
@@ -724,12 +725,31 @@ function AddBooking({ session, onAdded }: { session: AdminSession; onAdded(): vo
         admin_notes: "",
         total: "",
         paid: "0",
+        nothing_due: false,
         send_confirmation: true,
     });
     const [addOns, setAddOns] = useState<AddOnChoice[]>([]);
     const [busy, setBusy] = useState(false);
     const custom = form.package === "custom";
     const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+
+    // What the customer's email will show, worked out the same way as the server does.
+    const totalCents = (() => {
+        if (form.total.trim() !== "") return Math.round(Number(form.total) * 100);
+        if (custom) return 0;
+        try {
+            return Math.round(quoteBooking(form.package, addOns, catalog).total * 100);
+        } catch {
+            return NaN;
+        }
+    })();
+    const paidCents = form.nothing_due ? totalCents : Math.round(Number(form.paid || 0) * 100);
+    const dueCents = totalCents - paidCents;
+    const shown = [
+        totalCents > 0 && `Total ${money(totalCents)}`,
+        paidCents > 0 && `Paid ${money(paidCents)}`,
+        dueCents > 0 && `Due on the day ${money(dueCents)}`,
+    ].filter(Boolean);
 
     const save = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -754,8 +774,8 @@ function AddBooking({ session, onAdded }: { session: AdminSession; onAdded(): vo
         <form onSubmit={save} className="card grid gap-4 p-6 sm:grid-cols-2 sm:p-8">
             <p className="text-sm text-fog sm:col-span-2">
                 For phone bookings, school and corporate events, or anything booked outside the website. These block the time
-                slot online right away. No payment is taken. With an email and the box below ticked, the customer gets their
-                confirmation email.
+                slot online right away. No payment is taken: put in what they've already paid, or tick Nothing due. With an
+                email and the box below ticked, the customer gets their confirmation email.
             </p>
             <label className="grid gap-2 text-sm font-semibold text-white/85">
                 Party
@@ -850,8 +870,33 @@ function AddBooking({ session, onAdded }: { session: AdminSession; onAdded(): vo
             </label>
             <label className="grid gap-2 text-sm font-semibold text-white/85">
                 Already paid ($)
-                <input inputMode="decimal" value={form.paid} onChange={(e) => set({ paid: e.target.value })} className={field} />
+                <input
+                    inputMode="decimal"
+                    value={form.nothing_due ? "" : form.paid}
+                    onChange={(e) => set({ paid: e.target.value })}
+                    disabled={form.nothing_due}
+                    placeholder={form.nothing_due ? "Nothing due" : undefined}
+                    className={field}
+                />
             </label>
+            <div className="grid gap-2 text-sm text-white/85 sm:col-span-2">
+                <label className="flex items-center gap-2">
+                    <input
+                        type="checkbox"
+                        checked={form.nothing_due}
+                        onChange={(e) => set({ nothing_due: e.target.checked })}
+                        className="accent-[#ffb02e]"
+                    />
+                    Nothing due (paid in full or free): the customer isn't shown anything to pay
+                </label>
+                <p className="text-xs text-fog">
+                    {!Number.isFinite(dueCents)
+                        ? "Check the amounts."
+                        : dueCents < 0
+                          ? "Already paid is more than the total."
+                          : `The customer's email shows: ${shown.length ? shown.join(" · ") : "no amounts"}${dueCents > 0 ? "" : ", nothing due"}.`}
+                </p>
+            </div>
             <label className="grid gap-2 text-sm font-semibold text-white/85 sm:col-span-2">
                 Team notes
                 <span className="text-xs font-normal text-fog">Shown in the team's calendars, never to the customer.</span>

@@ -65,15 +65,22 @@ function detailsTable(b, { forOwner }) {
         ${b.guest_age ? row("Turning", escapeHtml(b.guest_age)) : ""}
         ${b.shirt_size ? row("T-shirt size", escapeHtml(b.shirt_size)) : ""}
         ${b.notes ? row("Notes", escapeHtml(b.notes).replace(/\r?\n/g, "<br />")) : ""}
-        ${row("Total", dollars(b.total_cents))}
-        ${row("Deposit paid", dollars(b.paid_cents))}
-        ${row("Due on the day", `<strong>${dollars(due)}</strong>`)}
+        ${b.total_cents > 0 ? row("Total", dollars(b.total_cents)) : ""}
+        ${b.paid_cents > 0 ? row("Paid", dollars(b.paid_cents)) : ""}
+        ${due > 0 ? row("Due on the day", `<strong>${dollars(due)}</strong>`) : ""}
     </table>`;
 }
 
-// The owner's note to every customer, in bold in their confirmation. Their own words: keep them as written.
-const CUSTOMER_NOTE =
-    "Hello, thanks so much for choosing us. Can you please send me the birthday child / Guest of Honor's name, age they are turning if a Birthday, and t-shirt size. Also please remember your balance is due on arrival, which is the 2nd half to your deposit, preferably in cash. Please make sure to save 5 car spaces for parking please, and thanks.";
+// The owner's note to every customer, in bold in their confirmation. Their own words: keep them as written. The
+// balance sentence is left out when nothing is due.
+const customerNote = (due) =>
+    [
+        "Hello, thanks so much for choosing us. Can you please send me the birthday child / Guest of Honor's name, age they are turning if a Birthday, and t-shirt size.",
+        due > 0 && "Also please remember your balance is due on arrival, which is the 2nd half to your deposit, preferably in cash.",
+        "Please make sure to save 5 car spaces for parking please, and thanks.",
+    ]
+        .filter(Boolean)
+        .join(" ");
 
 // The customer's confirmation, for online bookings and for bookings the team adds on /admin.
 function customerConfirmation(booking) {
@@ -87,7 +94,7 @@ function customerConfirmation(booking) {
         html: layout(
             "You're booked!",
             `<p style="margin:0 0 12px;">Hi ${escapeHtml(firstName)}, ${booked}</p>
-            <p style="margin:0 0 12px;"><strong>${escapeHtml(CUSTOMER_NOTE)}</strong></p>
+            <p style="margin:0 0 12px;"><strong>${escapeHtml(customerNote(booking.total_cents - booking.paid_cents))}</strong></p>
             ${detailsTable(booking, { forOwner: false })}
             <p style="margin:0 0 12px;">Add-ons, extra children and any travel or holiday surcharges are settled on the day.</p>
             <p style="margin:0 0 12px;"><strong>Cancellation policy:</strong> we have a 48-hour cancellation policy. If you cancel with less than 48 hours' notice or miss your party, the deposit is non-refundable.</p>
