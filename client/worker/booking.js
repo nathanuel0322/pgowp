@@ -745,8 +745,10 @@ async function handleAdminCreateBooking(request, env) {
         if (!Number.isFinite(minutes) || minutes < 15 || minutes > 24 * 60) return fail("Enter how long the event lasts.");
     }
     if (body.total !== undefined && body.total !== "") totalCents = toCents(Number(body.total));
-    const paidCents = toCents(Number(body.paid || 0));
+    // "Nothing due" counts the whole total as settled, so the customer is shown nothing to pay.
+    const paidCents = body.nothing_due === true ? totalCents : toCents(Number(body.paid || 0));
     if (!Number.isFinite(totalCents) || !Number.isFinite(paidCents)) return fail("Check the amounts.");
+    if (totalCents < 0 || paidCents < 0) return fail("Amounts can't be negative.");
 
     const name = text(body.name, 100);
     if (!name) return fail("Enter the customer's name.");
