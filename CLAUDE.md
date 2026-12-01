@@ -65,7 +65,9 @@ Cloudflare Pages builds and deploys on every push to `master`.
   signed with `BOOKING_SECRET`, falling back to the Pages project's existing `JWT_SECRET`.
 - Manual bookings take no payment. Add booking can email the customer (`customerConfirmation` in `emails.js`, with the
   owner's bold note), and Send confirmation does the same on a card. Cards also have Text back, Email back and Copy
-  number. The `tel:` link is a clean +1 number: which app answers it is a phone setting.
+  number. The `tel:` link is a clean +1 number: which app answers it is a phone setting. "Nothing due" on Add booking
+  counts the total as paid, so emails and reminders drop the Due row and the balance sentence (Total and Paid still
+  show). The "settled on the day" add-ons line still shows: an open question for the owner.
 - Calendars: everyone on the team (managers and workers) has their own random feed link
   (`/api/booking/calendar.ics?token=`). The dashboard texts them a `/calendar?token=` page with Apple and Google
   Calendar buttons. Google refreshes subscribed calendars only every several hours; Apple is quicker.
