@@ -28,7 +28,11 @@ https://prestigiousgamingonwheelsplus.com. Phone (718) 673-8529.
 - `npm run build`: type check, client build, SSR build, then `scripts/prerender.mjs`. This writes one static HTML
   file per route in `PAGES`, plus `sitemap.xml`, `404.html` and the client-only shells for `APP_ROUTES` in
   `src/site.ts` (`/book`, `/book/confirmed`, `/admin`, `/calendar`, `/e-invites`).
-- `npx vitest run`: unit tests (`src/lib/invite.test.ts`, `src/lib/booking.test.ts`, `src/lib/catalog.test.ts`).
+- `npx vitest run`: unit tests, two projects (`vitest.workspace.ts`). `lib`: `src/lib/*.test.ts` in Node. `worker`:
+  `worker/test/*.test.js`, the booking API in workerd (`@cloudflare/vitest-pool-workers`) with a local D1 that has
+  `migrations/` applied and Stripe, Resend and Turnstile faked in `worker/test/helpers.js`. They use no real keys and
+  no network.
+- CI: `.github/workflows/ci.yml` runs lint and the tests in `client/`, and lint in `management/`, on every push and PR.
 
 Cloudflare Pages builds and deploys on every push to `master`.
 
@@ -76,6 +80,9 @@ Cloudflare Pages builds and deploys on every push to `master`.
   old date and what's been paid, frees the slot and leaves the calendars and reminders (everything filters on
   `status = 'confirmed'`). The Postponed tab lists them; "Pick new date" confirms one on a new date and clears
   `reminder_sent_at` so the customer gets a reminder before it.
+- `/book` asks (all optional) for the guest of honor's name, age and t-shirt size above the notes box, with the balance-due
+  and "save 5 car spaces" message. They're the `guest_name`, `guest_age` and `shirt_size` columns, shown on `/admin` cards
+  and in the booking emails.
 - New migrations must be applied to the live database before the code that uses them is pushed, or booking inserts
   fail: `npx wrangler d1 migrations apply pgowp-bookings --remote -c wrangler.dev.toml` (in `client/`; that config
   names the live database too). `migrations list` with the same flags shows what's pending. SQLite can't change a

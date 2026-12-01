@@ -16,6 +16,7 @@ const HamburgerNav = ({ setDrawerOpen }: { setDrawerOpen: React.Dispatch<React.S
         else if (location.pathname === "/sign-in") setcurrentpage("Sign In");
         else if (location.pathname === "/reset-password") setcurrentpage("Reset Password");
         else if (location.pathname === "/verify-mfa") setcurrentpage("Verify MFA");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- old app, not deployed; left as written
     }, [location.pathname]);
 
     return (

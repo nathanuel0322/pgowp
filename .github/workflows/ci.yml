@@ -1,0 +1,45 @@
+# Lint and unit tests on every push and pull request. Deploys are separate: Cloudflare Pages builds master itself.
+# Nothing here needs a secret. The worker tests run against a local D1 database with Stripe, Resend and Turnstile
+# faked (see client/worker/test/helpers.js).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  client:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      # Two projects: lib (pricing, catalog and invite logic in Node) and worker (the booking API in workerd).
+      - run: npx vitest run
+
+  management:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: management
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: management/package-lock.json
+      - run: npm ci
+      # The old admin app has no tests; lint only.
+      - run: npm run lint

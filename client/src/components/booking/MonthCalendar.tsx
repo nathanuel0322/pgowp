@@ -3,7 +3,7 @@ import { addDays, weekdayOf } from "../../lib/booking";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-export function shiftMonth(month: string, by: number) {
+function shiftMonth(month: string, by: number) {
     const [y, m] = month.split("-").map(Number);
     const d = new Date(Date.UTC(y, m - 1 + by, 1));
     return d.toISOString().slice(0, 7);

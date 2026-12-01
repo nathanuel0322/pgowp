@@ -2,7 +2,8 @@
     "version": "0.2",
     "language": "en",
     "ignoreRegExpList": [
-        "LiteYouTube id=\"[^\"]+\""
+        "LiteYouTube id=\"[^\"]+\"",
+        "\\b(sk|rk|pk|whsec)_(test|live)?_?\\w+"
     ],
     "words": [
         "actionbtn",
@@ -34,6 +35,7 @@
         "Starrett",
         "Stuy",
         "tbnd",
-        "unlayered"
+        "unlayered",
+        "workerd"
     ]
 }
