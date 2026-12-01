@@ -21,6 +21,7 @@ interface AuthContextType {
     setcurrentpage: React.Dispatch<React.SetStateAction<string | null>>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- old app, not deployed; left as written
 export const AuthContext = createContext<AuthContextType>({
     user: undefined,
     setUser: () => {},

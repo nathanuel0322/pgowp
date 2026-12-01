@@ -28,7 +28,11 @@ https://prestigiousgamingonwheelsplus.com. Phone (718) 673-8529.
 - `npm run build`: type check, client build, SSR build, then `scripts/prerender.mjs`. This writes one static HTML
   file per route in `PAGES`, plus `sitemap.xml`, `404.html` and the client-only shells for `APP_ROUTES` in
   `src/site.ts` (`/book`, `/book/confirmed`, `/admin`, `/calendar`, `/e-invites`).
-- `npx vitest run`: unit tests (`src/lib/invite.test.ts`, `src/lib/booking.test.ts`, `src/lib/catalog.test.ts`).
+- `npx vitest run`: unit tests, two projects (`vitest.workspace.ts`). `lib`: `src/lib/*.test.ts` in Node. `worker`:
+  `worker/test/*.test.js`, the booking API in workerd (`@cloudflare/vitest-pool-workers`) with a local D1 that has
+  `migrations/` applied and Stripe, Resend and Turnstile faked in `worker/test/helpers.js`. They use no real keys and
+  no network.
+- CI: `.github/workflows/ci.yml` runs lint and the tests in `client/`, and lint in `management/`, on every push and PR.
 
 Cloudflare Pages builds and deploys on every push to `master`.
 

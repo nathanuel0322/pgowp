@@ -89,6 +89,7 @@ export default function Routing() {
                 setIsLoading(false);
             }
         });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- old app, not deployed; left as written
     }, []);
 
     if (isLoading) {

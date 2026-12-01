@@ -23,6 +23,7 @@ export default function ResetPassword() {
         } else {
             setIsValidState(true);
         }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- old app, not deployed; left as written
     }, []);
 
     if (!isValidState) {
