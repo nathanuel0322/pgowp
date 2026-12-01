@@ -80,6 +80,9 @@ Cloudflare Pages builds and deploys on every push to `master`.
   old date and what's been paid, frees the slot and leaves the calendars and reminders (everything filters on
   `status = 'confirmed'`). The Postponed tab lists them; "Pick new date" confirms one on a new date and clears
   `reminder_sent_at` so the customer gets a reminder before it.
+- `/book` asks (all optional) for the guest of honor's name, age and t-shirt size above the notes box, with the balance-due
+  and "save 5 car spaces" message. They're the `guest_name`, `guest_age` and `shirt_size` columns, shown on `/admin` cards
+  and in the booking emails.
 - New migrations must be applied to the live database before the code that uses them is pushed, or booking inserts
   fail: `npx wrangler d1 migrations apply pgowp-bookings --remote -c wrangler.dev.toml` (in `client/`; that config
   names the live database too). `migrations list` with the same flags shows what's pending. SQLite can't change a
