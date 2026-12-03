@@ -176,3 +176,7 @@ Cloudflare Pages builds and deploys on every push to `master`.
   the live site. Both only warn. Before committing or pushing, Claude runs `/grammar-check`
   (`.claude/skills/grammar-check`) and fixes real mistakes first. When a hook prints a suggestion anyway, Claude
   fixes it or tells the user why it was left. Proper nouns go in `cspell.json`.
+
+## Pull requests
+
+- No pull requests. I'm the only programmer here, so never open, offer or suggest a PR. When work is ready, commit it, and push when I say.
