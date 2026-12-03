@@ -1,5 +1,5 @@
 import { MdPhone } from "react-icons/md";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import FaqList from "../components/FaqList";
 import { CtaBand, Img, PageHero } from "../components/ui";
 import { FAQS } from "../data/faq";

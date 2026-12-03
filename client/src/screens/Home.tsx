@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { MdPhone, MdCheck, MdArrowForward } from "react-icons/md";
 import { SiPlaystation5, SiXbox, SiNintendoswitch, SiOculus, SiEpicgames } from "react-icons/si";
 import { GiPartyPopper, GiLaserBlast, GiPopcorn, GiMicrophone, GiJoystick, GiPhotoCamera } from "react-icons/gi";

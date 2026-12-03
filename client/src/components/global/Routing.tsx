@@ -1,5 +1,5 @@
 import { Suspense, lazy, useState } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router";
 import Home from "../../screens/Home";
 import Services from "../../screens/Services";
 import Packages from "../../screens/Packages";
