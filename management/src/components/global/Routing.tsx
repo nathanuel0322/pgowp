@@ -2,7 +2,7 @@ import { useMediaQuery } from "react-responsive";
 import HamburgerNav from "./HamburgerNav";
 import { useContext, useEffect, useState } from "react";
 import SideDrawer from "./SideDrawer";
-import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import Home from "../../screens/Home";
 import Header from "./Header";
 import LoginScreen from "../../screens/LoginScreen";

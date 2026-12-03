@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { toastError, toastPromise } from "../GlobalFunctions.js";
 import { supabase } from "../supabase.js";
 import "../assets/css/loginscreen.css";
