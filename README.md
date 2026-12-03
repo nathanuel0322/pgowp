@@ -25,7 +25,7 @@ In October 2026 I replaced the business's third-party booking service with an in
 
 | Project | What it covers | Tests |
 | --- | --- | --- |
-| `worker` | The booking API running in the real Workers runtime (`@cloudflare/vitest-pool-workers`) against a local D1 with the migrations applied. Stripe, Resend and Turnstile are faked, so no keys or network are needed. | 83 |
+| `worker` | The booking API running in the real Workers runtime (`@cloudflare/vitest-plugin`) against a local D1 with the migrations applied. Stripe, Resend and Turnstile are faked, so no keys or network are needed. | 83 |
 | `lib` | Pricing, deposits, slot rules, the catalog and invites, in Node. | 37 |
 
 GitHub Actions runs lint and the full suite on every push and pull request.
