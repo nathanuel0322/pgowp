@@ -16,6 +16,8 @@ https://prestigiousgamingonwheelsplus.com. Phone (718) 673-8529.
 - The READMEs in `client/` and `management/` are leftover Create React App boilerplate. Ignore them.
 - `master` is the live site. The `booking-setup` branch (local and on GitHub) is an earlier, never-deployed booking
   system written on another machine (`client/src/booking/`, a `NOTIFY_EMAIL` setting). Don't merge, push or deploy it.
+- `claude/booking-worker-tests` (GitHub, unmerged, forked before #4): school-year Thursday rule to port onto master;
+  see [docs/artifacts/2026-12-03-booking-worker-tests-cloud-session.md](docs/artifacts/2026-12-03-booking-worker-tests-cloud-session.md).
 
 ## Commands (run in `client/`)
 
