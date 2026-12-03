@@ -1,5 +1,10 @@
 // Builds the local D1 database from migrations/, the same files `wrangler d1 migrations apply` runs on the live one.
-// applyD1Migrations skips files it has already applied, so running this before every test file is cheap.
-import { applyD1Migrations, env } from "cloudflare:test";
+// The Workers integration only isolates storage per test file, so reset() empties the database before every test and
+// the migrations are applied again: each test starts from the migrated, empty database, whatever the test before it wrote.
+import { applyD1Migrations, env, reset } from "cloudflare:test";
+import { beforeEach } from "vitest";
 
-await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+beforeEach(async () => {
+    await reset();
+    await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+});
