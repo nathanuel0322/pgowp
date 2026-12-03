@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import { MdContentCopy, MdEvent } from "react-icons/md";
 import { toastSuccess } from "../GlobalFunctions";
 import { calendarLinks, feedUrl } from "../lib/calendar";

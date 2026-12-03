@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { MdArrowForward, MdLocationOn, MdPhone } from "react-icons/md";
 import { BookButton } from "../components/global/Header";
 import { CtaBand, Img, PageHero, SectionHeading } from "../components/ui";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router";
 import { MdCheckCircle, MdHourglassTop, MdPhone } from "react-icons/md";
 import { apilink } from "../GlobalFunctions";
 import { formatPrice } from "../data/packages";

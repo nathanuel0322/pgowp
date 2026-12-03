@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import { MdAdd, MdCheck, MdLock, MdPhone, MdRemove } from "react-icons/md";
 import { apilink, toastError } from "../GlobalFunctions";
 import AddressPicker from "../components/booking/AddressPicker";

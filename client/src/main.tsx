@@ -1,11 +1,11 @@
 import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter } from "react-router";
 import "./index.css";
 import App from "./App.tsx";
 
 const container = document.getElementById("root")!;
 const app = (
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter>
         <App />
     </BrowserRouter>
 );
