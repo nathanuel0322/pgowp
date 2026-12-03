@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 import { absoluteUrl, metaForPath } from "../../site";
 
 function setMeta(selector: string, attr: string, value: string) {

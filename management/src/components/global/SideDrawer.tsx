@@ -1,7 +1,7 @@
 import SwipeableDrawer from "@mui/material/SwipeableDrawer";
 import CloseIcon from "@mui/icons-material/Close";
 import "../../assets/css/sidedrawer.css";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { IconButton } from "@mui/material";
 
 export default function SideDrawer({

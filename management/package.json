@@ -25,7 +25,7 @@
         "react-icons": "^4.12.0",
         "react-phone-number-input": "^3.4.9",
         "react-responsive": "^9.0.0-beta.10",
-        "react-router-dom": "^6.3.0",
+        "react-router": "^7.18.7",
         "react-spinners": "^0.14.1",
         "resend": "^4.0.1-alpha.0",
         "stripe": "^17.4.0",

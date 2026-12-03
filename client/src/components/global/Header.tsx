@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router";
 import { MdPhone } from "react-icons/md";
 import { NAV_LINKS, SITE } from "../../site.ts";
 import Logo from "./Logo.tsx";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { supabase } from "../supabase";
 import { toastError, toastSuccess } from "../GlobalFunctions";
 import PuffLoader from "react-spinners/PuffLoader";

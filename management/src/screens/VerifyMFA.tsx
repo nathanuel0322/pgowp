@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { apilink, toastPromise } from "../GlobalFunctions";
 import { AuthContext } from "../App";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 
 export default function VerifyMFA({
     setMfafinished,
