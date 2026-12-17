@@ -126,8 +126,9 @@ Cloudflare Pages builds and deploys on every push to `master`.
   rather than ship a booking page nobody can finish. The key is public in the page: restrict it in Google Cloud to
   the site's referrers and to Maps JavaScript API + Places API (New). If Google rejects it, `/book` tells customers to
   call. Manual bookings on `/admin` don't use the picker. The key is "pgowp website - booking address lookup" in
-  Google Cloud project `pgowp-513001` (Maps Platform > Keys & Credentials). That project started on a free trial:
-  billing must be upgraded before the trial ends, or lookups stop and nobody can book online.
+  Google Cloud project `pgowp-513001` (Maps Platform > Keys & Credentials). Its free trial had ended by Dec 2026 and
+  every lookup got a 403 ("The caller does not have permission") until the owner upgraded billing on 2026-12-17. If
+  lookups fail again, check that project's billing first.
   Cost (Oct 2026 prices): each picked address is one session (the suggestions while typing, then Place Details for
   the pick), and the suggestions in it are free. Requesting `displayName` (to keep a venue's name) bills that as Place Details Pro,
   $17 per 1,000 after 5,000 free a month; without it, it would be Essentials, $5 per 1,000 after 10,000 free.
