@@ -117,6 +117,55 @@ export function quoteBooking(packageId: string, choices: AddOnChoice[], catalog:
 
 export const toCents = (dollars: number) => Math.round(dollars * 100);
 
+// ---- Guest of honor ------------------------------------------------------------------------------------------
+// Asked on /book so the team doesn't have to text every customer for it after they book.
+
+export const SHIRT_SIZES = [
+    "Youth XS",
+    "Youth S",
+    "Youth M",
+    "Youth L",
+    "Youth XL",
+    "Adult S",
+    "Adult M",
+    "Adult L",
+    "Adult XL",
+    "Adult 2XL",
+    "Adult 3XL",
+] as const;
+
+export interface GuestOfHonor {
+    honoree_name: string;
+    // The age they're turning, for birthdays. Empty otherwise.
+    honoree_age: string;
+    shirt_size: string;
+}
+
+// "Maya, turning 7, T-shirt Youth M". Empty when nothing was given (manual and older bookings).
+export function describeGuestOfHonor(b: Partial<GuestOfHonor>) {
+    return [
+        b.honoree_name,
+        b.honoree_age && `turning ${b.honoree_age}`,
+        b.shirt_size && `T-shirt ${b.shirt_size}`,
+    ]
+        .filter(Boolean)
+        .join(", ");
+}
+
+// Cleans up what the browser sent. Throws BookingError when `required` and something's missing or wrong.
+export function parseGuestOfHonor(body: Record<string, unknown>, required: boolean): GuestOfHonor {
+    const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "");
+    const honoree_name = str(body.honoree_name, 100);
+    const honoree_age = str(body.honoree_age, 3);
+    const shirt_size = str(body.shirt_size, 20);
+    if (required && !honoree_name) throw new BookingError("Please enter the guest of honor's name.");
+    if (honoree_age && !(/^\d{1,3}$/.test(honoree_age) && Number(honoree_age) >= 1 && Number(honoree_age) <= 120))
+        throw new BookingError("Please enter the age as a number, or leave it blank if it isn't a birthday.");
+    if (shirt_size && !(SHIRT_SIZES as readonly string[]).includes(shirt_size)) throw new BookingError("Please pick a T-shirt size.");
+    if (required && !shirt_size) throw new BookingError("Please pick the guest of honor's T-shirt size.");
+    return { honoree_name, honoree_age, shirt_size };
+}
+
 // ---- Time zone helpers ---------------------------------------------------------------------------------------
 // Workers have Intl but no time zone library, so these convert between New York wall-clock time and UTC by asking
 // Intl for the zone's offset at a given instant.

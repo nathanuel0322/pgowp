@@ -1,6 +1,7 @@
 // Emails sent through Resend: the customer's confirmation and day-before reminder, the team's copy of each booking and
 // managers' sign-in links. Every entered value goes through escapeHtml before it reaches the HTML.
 import { Resend } from "resend";
+import { describeGuestOfHonor } from "../src/lib/booking.ts";
 import { describeWhen, dollars, escapeHtml } from "./shared.js";
 
 const OWNER = "tbnd@prestigiousgamingonwheelsplus.com";
@@ -53,10 +54,12 @@ function detailsTable(b, { forOwner }) {
         .map((a) => `${escapeHtml(a.name)}${a.qty > 1 ? ` × ${a.qty}` : ""} (${dollars(Math.round(a.total * 100))})`)
         .join("<br />");
     const due = b.total_cents - b.paid_cents;
+    const honoree = describeGuestOfHonor(b);
     return `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-top:1px solid #27272a;margin:16px 0;">
         ${row("Party", escapeHtml(b.package_name))}
         ${row("When", escapeHtml(describeWhen(b)))}
         ${row("Where", escapeHtml(b.address))}
+        ${honoree ? row("Guest of honor", escapeHtml(honoree)) : ""}
         ${addOns ? row("Add-ons", addOns) : ""}
         ${forOwner ? row("Customer", escapeHtml(b.customer_name)) : ""}
         ${forOwner ? row("Phone", escapeHtml(b.customer_phone)) : ""}
@@ -76,8 +79,8 @@ export async function sendBookingConfirmation(env, booking, team = []) {
         "You're booked!",
         `<p style="margin:0 0 12px;">Hi ${escapeHtml(firstName)}, thanks for booking with us. Your deposit is in and your date is locked.</p>
         ${detailsTable(booking, { forOwner: false })}
-        <p style="margin:0 0 12px;">The remaining balance is due when we arrive. Add-ons, extra children and any travel or holiday surcharges are settled on the day.</p>
-        <p style="margin:0 0 12px;">Please have at least 5 car lengths of parking ready for the trailer.</p>
+        <p style="margin:0 0 12px;">Please remember your balance, the rest after your deposit, is due on arrival, <strong>preferably in cash</strong>. Add-ons, extra children and any travel or holiday surcharges are settled on the day too.</p>
+        <p style="margin:0 0 12px;">Please make sure to save 5 car spaces for parking.</p>
         <p style="margin:0 0 12px;"><strong>Cancellation policy:</strong> we have a 48-hour cancellation policy. If you cancel with less than 48 hours' notice or miss your party, the deposit is non-refundable.</p>
         <p style="margin:0;">Need to change something? Call or text ${PHONE}, or just reply to this email.</p>`
     );
@@ -124,8 +127,8 @@ export async function sendReminder(env, booking) {
             "See you tomorrow!",
             `<p style="margin:0 0 12px;">Hi ${escapeHtml(firstName)}, this is a reminder that your party is tomorrow. Here are the details we have:</p>
             ${detailsTable(booking, { forOwner: false })}
-            <p style="margin:0 0 12px;">Please have at least 5 car lengths of parking ready for the trailer.</p>
-            ${due > 0 ? `<p style="margin:0 0 12px;">The amount due on the day is paid when we arrive. Extra children or add-ons not listed above are settled then too.</p>` : ""}
+            <p style="margin:0 0 12px;">Please make sure to save 5 car spaces for parking.</p>
+            ${due > 0 ? `<p style="margin:0 0 12px;">The amount due on the day is paid when we arrive, preferably in cash. Extra children or add-ons not listed above are settled then too.</p>` : ""}
             <p style="margin:0;">Running late, need to change something or have a question? Call or text ${PHONE}, or just reply to this email.</p>`
         ),
     });

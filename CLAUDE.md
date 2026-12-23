@@ -44,6 +44,13 @@ Cloudflare Pages builds and deploys on every push to `master`.
 
 ## Online booking (replaced 10to8 in Oct 2026)
 
+- `/book` asks for the guest of honor's name and T-shirt size (required) and the age they're turning (optional), the
+  questions the owner used to text every customer. They're saved on the booking (`honoree_name`, `honoree_age`,
+  `shirt_size`; sizes in `SHIRT_SIZES` in `src/lib/booking.ts`) and shown on `/admin`, in the calendars and emails.
+  Each booking on `/admin` has an Add note button for team notes (`admin_notes`).
+- New migrations must be applied to the live database before the code that uses them is pushed, or every booking
+  insert fails: `npx wrangler d1 migrations apply pgowp-bookings --remote -c wrangler.dev.toml` (in `client/`; that
+  config names the live database too). `migrations list` with the same flags shows what's still to apply.
 - `/book` (`BookParty.tsx`): package, add-ons, date and time, details. Only the package deposit is charged online, through
   Stripe Checkout. Add-ons and the balance are paid on the day, as they were on 10to8. The Stripe Checkout line item
   (`handleCheckout` in `worker/booking.js`) tells customers the balance is preferably paid in cash.
