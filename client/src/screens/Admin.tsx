@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MdContentCopy, MdLogout, MdOpenInNew, MdPhone, MdPlace, MdSms } from "react-icons/md";
+import { MdContentCopy, MdEditNote, MdLogout, MdOpenInNew, MdPhone, MdPlace, MdSms } from "react-icons/md";
 import { apilink, toastError, toastSuccess } from "../GlobalFunctions";
 import { field } from "../components/booking/field";
 import Turnstile, { TurnstileHandle } from "../components/Turnstile";
 import { formatPrice } from "../data/packages";
 import {
     TIME_ZONE,
+    SHIRT_SIZES,
     bookableAddOnGroups,
     addDays,
+    describeGuestOfHonor,
     formatDate,
     formatTime,
     type AddOnChoice,
@@ -36,6 +38,9 @@ interface Booking {
     customer_email: string;
     customer_phone: string;
     address: string;
+    honoree_name: string;
+    honoree_age: string;
+    shirt_size: string;
     notes: string;
     admin_notes: string;
     total_cents: number;
@@ -430,7 +435,13 @@ function BookingCard({ booking: b, session, onChange }: { booking: Booking; sess
         paid: String(b.paid_cents / 100),
         total: String(b.total_cents / 100),
         admin_notes: b.admin_notes,
+        honoree_name: b.honoree_name ?? "",
+        honoree_age: b.honoree_age ?? "",
+        shirt_size: b.shirt_size ?? "",
     });
+    // The quick "Add note" box, separate from the full editor so a note is one tap away.
+    const [noting, setNoting] = useState(false);
+    const [note, setNote] = useState(b.admin_notes);
 
     const patch = async (body: Record<string, unknown>, message: string) => {
         try {
@@ -441,6 +452,7 @@ function BookingCard({ booking: b, session, onChange }: { booking: Booking; sess
             onChange(booking);
             toastSuccess(message);
             setEditing(false);
+            setNoting(false);
         } catch (error) {
             toastError((error as Error).message);
         }
@@ -460,6 +472,9 @@ function BookingCard({ booking: b, session, onChange }: { booking: Booking; sess
     const editBody = () => {
         const body: Record<string, unknown> = {
             admin_notes: form.admin_notes,
+            honoree_name: form.honoree_name,
+            honoree_age: form.honoree_age,
+            shirt_size: form.shirt_size,
             paid: Number(form.paid),
             total: Number(form.total),
         };
@@ -513,6 +528,12 @@ function BookingCard({ booking: b, session, onChange }: { booking: Booking; sess
                     {b.add_ons.map((a) => (a.qty > 1 ? `${a.name} × ${a.qty}` : a.name)).join(", ")}
                 </p>
             )}
+            {describeGuestOfHonor(b) && (
+                <p className="mt-2 text-sm text-white/85">
+                    <span className="text-fog">Guest of honor: </span>
+                    {describeGuestOfHonor(b)}
+                </p>
+            )}
             {b.notes && <p className="mt-2 whitespace-pre-wrap text-sm text-white/85"><span className="text-fog">Customer notes: </span>{b.notes}</p>}
             {b.admin_notes && <p className="mt-2 whitespace-pre-wrap text-sm text-gold-soft"><span className="text-fog">Team notes: </span>{b.admin_notes}</p>}
             <p className="mt-3 text-sm">
@@ -540,6 +561,18 @@ function BookingCard({ booking: b, session, onChange }: { booking: Booking; sess
                     <label className="grid gap-1 text-xs font-semibold text-fog">
                         Paid ($)
                         <input inputMode="decimal" value={form.paid} onChange={(e) => setForm({ ...form, paid: e.target.value })} className={small} />
+                    </label>
+                    <label className="grid gap-1 text-xs font-semibold text-fog sm:col-span-2">
+                        Guest of honor
+                        <input value={form.honoree_name} onChange={(e) => setForm({ ...form, honoree_name: e.target.value })} className={small} />
+                    </label>
+                    <label className="grid gap-1 text-xs font-semibold text-fog">
+                        Turning (age)
+                        <input inputMode="numeric" value={form.honoree_age} onChange={(e) => setForm({ ...form, honoree_age: e.target.value })} className={small} />
+                    </label>
+                    <label className="grid gap-1 text-xs font-semibold text-fog">
+                        T-shirt size
+                        <ShirtSizeSelect value={form.shirt_size} onChange={(shirt_size) => setForm({ ...form, shirt_size })} className={small} />
                     </label>
                     <label className="grid gap-1 text-xs font-semibold text-fog sm:col-span-4">
                         Team notes (in the team's calendars, never shown to the customer)
@@ -580,12 +613,54 @@ function BookingCard({ booking: b, session, onChange }: { booking: Booking; sess
                         </button>
                     </div>
                 </div>
+            ) : noting ? (
+                <form
+                    className="mt-4 grid gap-2 border-t border-line pt-4"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        patch({ admin_notes: note }, "Note saved.");
+                    }}
+                >
+                    <label className="grid gap-1 text-xs font-semibold text-fog">
+                        Team notes (in the team's calendars, never shown to the customer)
+                        <textarea rows={3} autoFocus value={note} onChange={(e) => setNote(e.target.value)} className={small} />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                        <button type="submit" className="btn-gold !px-4 !py-2">
+                            Save note
+                        </button>
+                        <button
+                            type="button"
+                            className="btn-ghost !px-4 !py-2"
+                            onClick={() => {
+                                setNote(b.admin_notes);
+                                setNoting(false);
+                            }}
+                        >
+                            Close
+                        </button>
+                    </div>
+                </form>
             ) : (
                 <div className="mt-4 flex flex-wrap gap-2">
                     <button
                         type="button"
+                        className="btn-ghost !px-4 !py-2"
+                        onClick={() => {
+                            setNote(b.admin_notes);
+                            setNoting(true);
+                        }}
+                    >
+                        <MdEditNote size={18} aria-hidden /> {b.admin_notes ? "Edit note" : "Add note"}
+                    </button>
+                    <button
+                        type="button"
                         className={postponed ? "btn-gold !px-4 !py-2" : "btn-ghost !px-4 !py-2"}
-                        onClick={() => setEditing(true)}
+                        onClick={() => {
+                            // The quick note box may have changed the notes since this form was filled in.
+                            setForm((f) => ({ ...f, admin_notes: b.admin_notes }));
+                            setEditing(true);
+                        }}
                     >
                         {postponed ? "Pick new date" : "Edit / reschedule"}
                     </button>
@@ -637,6 +712,19 @@ function BookingCard({ booking: b, session, onChange }: { booking: Booking; sess
     );
 }
 
+function ShirtSizeSelect({ value, onChange, className }: { value: string; onChange(size: string): void; className: string }) {
+    return (
+        <select value={value} onChange={(e) => onChange(e.target.value)} className={className}>
+            <option value="">Not given</option>
+            {SHIRT_SIZES.map((size) => (
+                <option key={size} value={size}>
+                    {size}
+                </option>
+            ))}
+        </select>
+    );
+}
+
 // ---- Manual booking ------------------------------------------------------------------------------------------
 
 function AddBooking({ session, onAdded }: { session: AdminSession; onAdded(): void }) {
@@ -652,6 +740,9 @@ function AddBooking({ session, onAdded }: { session: AdminSession; onAdded(): vo
         email: "",
         phone: "",
         address: "",
+        honoree_name: "",
+        honoree_age: "",
+        shirt_size: "",
         notes: "",
         admin_notes: "",
         total: "",
@@ -734,6 +825,20 @@ function AddBooking({ session, onAdded }: { session: AdminSession; onAdded(): vo
                 Address
                 <input value={form.address} onChange={(e) => set({ address: e.target.value })} className={field} />
             </label>
+            <label className="grid gap-2 text-sm font-semibold text-white/85">
+                Guest of honor
+                <input value={form.honoree_name} onChange={(e) => set({ honoree_name: e.target.value })} className={field} />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+                <label className="grid gap-2 text-sm font-semibold text-white/85">
+                    Turning (age)
+                    <input inputMode="numeric" value={form.honoree_age} onChange={(e) => set({ honoree_age: e.target.value })} className={field} />
+                </label>
+                <label className="grid gap-2 text-sm font-semibold text-white/85">
+                    T-shirt size
+                    <ShirtSizeSelect value={form.shirt_size} onChange={(shirt_size) => set({ shirt_size })} className={field} />
+                </label>
+            </div>
             {!custom && (
                 <fieldset className="sm:col-span-2">
                     <legend className="text-sm font-semibold text-white/85">Add-ons</legend>

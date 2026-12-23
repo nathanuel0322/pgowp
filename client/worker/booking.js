@@ -10,9 +10,11 @@ import {
     DATE_PATTERN,
     TIME_PATTERN,
     addDays,
+    describeGuestOfHonor,
     findPackage,
     normalizeSettings,
     openStartTimes,
+    parseGuestOfHonor,
     quoteBooking,
     slotFits,
     toCents,
@@ -207,9 +209,10 @@ async function handleCheckout(request, env) {
     };
 
     const catalog = await loadCatalog(env.DB);
-    let quote;
+    let quote, honoree;
     try {
         quote = quoteBooking(text(body.package, 40), parseAddOns(body.addOns), catalog);
+        honoree = parseGuestOfHonor(body, true);
     } catch (error) {
         if (error instanceof BookingError) return fail(error.message);
         throw error;
@@ -243,6 +246,7 @@ async function handleCheckout(request, env) {
 
     const booking = await insertBooking(db, {
         ...customer,
+        ...honoree,
         ...bookingTimes(date, time, quote.minutes, settings.buffer_minutes),
         status: "pending",
         source: "website",
@@ -653,8 +657,10 @@ async function handleCalendarFeed(request, env) {
         const addOns = JSON.parse(b.add_ons || "[]")
             .map((a) => (a.qty > 1 ? `${a.name} x${a.qty}` : a.name))
             .join(", ");
+        const honoree = describeGuestOfHonor(b);
         const details = [
             b.customer_name,
+            honoree && `Guest of honor: ${honoree}`,
             b.customer_phone && `Phone: ${b.customer_phone}`,
             b.customer_email && `Email: ${b.customer_email}`,
             addOns && `Add-ons: ${addOns}`,
@@ -747,6 +753,13 @@ async function handleAdminCreateBooking(request, env) {
 
     const name = text(body.name, 100);
     if (!name) return fail("Enter the customer's name.");
+    let honoree;
+    try {
+        honoree = parseGuestOfHonor(body, false);
+    } catch (error) {
+        if (error instanceof BookingError) return fail(error.message);
+        throw error;
+    }
 
     const settings = await loadSettings(env.DB);
     const booking = await insertBooking(env.DB, {
@@ -759,6 +772,7 @@ async function handleAdminCreateBooking(request, env) {
         package_name: packageName,
         add_ons: addOns,
         customer_name: name,
+        ...honoree,
         customer_email: text(body.email, 254).toLowerCase(),
         customer_phone: text(body.phone, 30),
         address: text(body.address, 300),
@@ -788,6 +802,14 @@ async function handleAdminUpdateBooking(request, env, id) {
     }
     for (const key of ["admin_notes", "notes", "address", "customer_phone", "customer_name", "customer_email"]) {
         if (typeof body[key] === "string") patch[key] = text(body[key], key.endsWith("notes") ? 2000 : 300);
+    }
+    if (["honoree_name", "honoree_age", "shirt_size"].some((key) => typeof body[key] === "string")) {
+        try {
+            Object.assign(patch, parseGuestOfHonor({ ...current, ...body }, false));
+        } catch (error) {
+            if (error instanceof BookingError) return fail(error.message);
+            throw error;
+        }
     }
     if (body.paid !== undefined) patch.paid_cents = toCents(Number(body.paid));
     if (body.total !== undefined) patch.total_cents = toCents(Number(body.total));

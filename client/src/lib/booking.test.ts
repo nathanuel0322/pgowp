@@ -3,8 +3,10 @@ import {
     BookingError,
     DEFAULT_SETTINGS,
     addDays,
+    describeGuestOfHonor,
     normalizeSettings,
     openStartTimes,
+    parseGuestOfHonor,
     quoteBooking,
     weekdayOf,
     zonedParts,
@@ -141,5 +143,30 @@ describe("normalizeSettings", () => {
         expect(s.buffer_minutes).toBe(DEFAULT_SETTINGS.buffer_minutes);
         expect(s.weekly_hours[1]).toBeNull();
         expect(normalizeSettings(null)).toEqual(DEFAULT_SETTINGS);
+    });
+});
+
+describe("guest of honor", () => {
+    it("requires a name and T-shirt size for online bookings, but not the age", () => {
+        expect(parseGuestOfHonor({ honoree_name: "  Maya  Lee ", shirt_size: "Youth M" }, true)).toEqual({
+            honoree_name: "Maya Lee",
+            honoree_age: "",
+            shirt_size: "Youth M",
+        });
+        expect(() => parseGuestOfHonor({ shirt_size: "Youth M" }, true)).toThrow(BookingError);
+        expect(() => parseGuestOfHonor({ honoree_name: "Maya" }, true)).toThrow(BookingError);
+        expect(parseGuestOfHonor({}, false)).toEqual({ honoree_name: "", honoree_age: "", shirt_size: "" });
+    });
+
+    it("rejects ages that aren't numbers and sizes that aren't on the list", () => {
+        expect(() => parseGuestOfHonor({ honoree_name: "Maya", honoree_age: "seven", shirt_size: "Youth M" }, true)).toThrow(BookingError);
+        expect(() => parseGuestOfHonor({ honoree_name: "Maya", honoree_age: "0", shirt_size: "Youth M" }, true)).toThrow(BookingError);
+        expect(() => parseGuestOfHonor({ honoree_name: "Maya", shirt_size: "<b>XL</b>" }, true)).toThrow(BookingError);
+    });
+
+    it("describes what was given", () => {
+        expect(describeGuestOfHonor({ honoree_name: "Maya", honoree_age: "7", shirt_size: "Youth M" })).toBe("Maya, turning 7, T-shirt Youth M");
+        expect(describeGuestOfHonor({ honoree_name: "Mr. Lopez", honoree_age: "", shirt_size: "Adult L" })).toBe("Mr. Lopez, T-shirt Adult L");
+        expect(describeGuestOfHonor({})).toBe("");
     });
 });

@@ -10,6 +10,7 @@ import {
     BookingError,
     bookableAddOnGroups,
     MAX_CHILDREN,
+    SHIRT_SIZES,
     TIME_ZONE,
     formatDate,
     formatTime,
@@ -33,6 +34,9 @@ interface Draft {
     address: string;
     // Google Maps place id of the picked address. Empty until the customer picks one from the suggestions.
     placeId: string;
+    honoreeName: string;
+    honoreeAge: string;
+    shirtSize: string;
     notes: string;
 }
 
@@ -46,6 +50,9 @@ const emptyDraft: Draft = {
     phone: "",
     address: "",
     placeId: "",
+    honoreeName: "",
+    honoreeAge: "",
+    shirtSize: "",
     notes: "",
 };
 
@@ -177,13 +184,16 @@ export default function BookParty() {
 
     const times = draft.date ? days[draft.date] ?? [] : [];
     const ready =
-        quote && draft.date && draft.time && draft.name.trim() && draft.email.trim() && draft.phone.trim() && draft.placeId;
+        quote && draft.date && draft.time && draft.name.trim() && draft.email.trim() && draft.phone.trim() && draft.placeId &&
+        draft.honoreeName.trim() && draft.shirtSize;
 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!quote) return toastError("Please pick a party package.");
         if (!draft.date || !draft.time) return toastError("Please pick a date and start time.");
         if (!draft.placeId) return toastError("Please pick your party address from the Google Maps suggestions.");
+        if (!draft.honoreeName.trim()) return toastError("Please enter the guest of honor's name.");
+        if (!draft.shirtSize) return toastError("Please pick the guest of honor's T-shirt size.");
         if (!agreed) return toastError("Please agree to the cancellation policy.");
         if (!token) return toastError("Please wait a moment for the spam check to finish, then try again.");
         setSubmitting(true);
@@ -201,6 +211,9 @@ export default function BookParty() {
                     phone: draft.phone,
                     address: draft.address,
                     place_id: draft.placeId,
+                    honoree_name: draft.honoreeName,
+                    honoree_age: draft.honoreeAge,
+                    shirt_size: draft.shirtSize,
                     notes: draft.notes,
                     turnstile_token: token,
                 }),
@@ -418,11 +431,69 @@ export default function BookParty() {
                                         onChange={(picked) => update(picked)}
                                     />
                                 </label>
+                                <fieldset className="grid gap-5 rounded-2xl border border-gold/30 bg-gold/[0.04] p-5 sm:col-span-2 sm:grid-cols-2">
+                                    <legend className="px-2 font-display text-base font-semibold text-white">
+                                        Thanks so much for choosing us!
+                                    </legend>
+                                    <p className="text-sm text-fog sm:col-span-2">
+                                        Tell us about the birthday child or guest of honor.
+                                    </p>
+                                    <label className="grid gap-2 text-sm font-semibold text-white/85 sm:col-span-2">
+                                        Birthday child / guest of honor's name *
+                                        <input
+                                            required
+                                            value={draft.honoreeName}
+                                            onChange={(e) => update({ honoreeName: e.target.value })}
+                                            className={field}
+                                        />
+                                    </label>
+                                    <label className="grid gap-2 text-sm font-semibold text-white/85">
+                                        Age they're turning
+                                        <span className="-mt-1 text-xs font-normal text-fog">If it's a birthday</span>
+                                        <input
+                                            type="number"
+                                            inputMode="numeric"
+                                            min={1}
+                                            max={120}
+                                            value={draft.honoreeAge}
+                                            onChange={(e) => update({ honoreeAge: e.target.value })}
+                                            className={field}
+                                        />
+                                    </label>
+                                    <label className="grid gap-2 text-sm font-semibold text-white/85">
+                                        T-shirt size *
+                                        <span className="-mt-1 text-xs font-normal text-fog">For the guest of honor</span>
+                                        <select
+                                            required
+                                            value={draft.shirtSize}
+                                            onChange={(e) => update({ shirtSize: e.target.value })}
+                                            className={field}
+                                        >
+                                            <option value="" disabled>
+                                                Pick a size
+                                            </option>
+                                            {SHIRT_SIZES.map((size) => (
+                                                <option key={size} value={size}>
+                                                    {size}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                    <ul className="list-disc space-y-1.5 pl-5 text-sm text-white/85 sm:col-span-2">
+                                        <li>
+                                            Your balance, the rest after your deposit, is due when we arrive,{" "}
+                                            <strong className="text-white">preferably in cash</strong>.
+                                        </li>
+                                        <li>
+                                            Please save <strong className="text-white">5 car spaces</strong> for parking.
+                                        </li>
+                                    </ul>
+                                </fieldset>
                                 <label className="grid gap-2 text-sm font-semibold text-white/85 sm:col-span-2">
-                                    Anything we should know?
+                                    Anything else we should know?
                                     <textarea
                                         rows={3}
-                                        placeholder="Guest of honor, age, number of kids, parking notes..."
+                                        placeholder="Number of kids, parking notes..."
                                         value={draft.notes}
                                         onChange={(e) => update({ notes: e.target.value })}
                                         className={`${field} resize-y`}
@@ -430,7 +501,6 @@ export default function BookParty() {
                                 </label>
                             </div>
                             <ul className="mt-6 space-y-2 text-sm text-fog">
-                                <li>Please have at least 5 car lengths of parking for the trailer.</li>
                                 <li>
                                     Parties outside Queens, Brooklyn and Nassau County have a travel surcharge. Holidays and
                                     holiday weekends cost extra.
