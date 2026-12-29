@@ -29,7 +29,7 @@ const SITE_URL = "https://prestigiousgamingonwheelsplus.com";
 // pays at the last second still finds their slot.
 const CHECKOUT_MINUTES = 30;
 const HOLD_MINUTES = 35;
-const ADMIN_SESSION_DAYS = 30;
+const ADMIN_SESSION_DAYS = 365;
 const LOGIN_LINK_MINUTES = 20;
 
 // Created only by the routes that need it: Stripe throws when its key isn't set, and that must never take down
