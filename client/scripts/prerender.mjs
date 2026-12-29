@@ -31,9 +31,13 @@ for (const route of routes) {
 // Client-rendered shells: Cloudflare Pages serves 404.html (with a 404 status) for unknown paths,
 // so routes that aren't prerendered need their own file to keep a 200 status.
 const shellHead = notFoundHead.replace(/<title>.*?<\/title>/, `<title>Prestigious Gaming on Wheels Plus</title>`);
+const MANIFEST = 'href="/site.webmanifest"';
+if (!template.includes(MANIFEST)) throw new Error("index.html manifest link missing");
 for (const route of appRoutes) {
     fs.mkdirSync(path.dirname(fileFor(route)), { recursive: true });
-    fs.writeFileSync(fileFor(route), page(shellHead + siteData, '<div id="root"></div>'));
+    const shell = page(shellHead + siteData, '<div id="root"></div>');
+    // The dashboard has its own manifest, so installing it on a phone opens /admin and not the homepage.
+    fs.writeFileSync(fileFor(route), route === "/admin" ? shell.replace(MANIFEST, 'href="/admin.webmanifest"') : shell);
 }
 fs.writeFileSync(path.join(dist, "404.html"), page(notFoundHead, '<div id="root"></div>'));
 

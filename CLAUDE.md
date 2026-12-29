@@ -74,6 +74,9 @@ Cloudflare Pages builds and deploys on every push to `master`.
   number. The `tel:` link is a clean +1 number: which app answers it is a phone setting. "Nothing due" on Add booking
   counts the total as paid, so emails and reminders drop the Due row and the balance sentence (Total and Paid still
   show). The "settled on the day" add-ons line still shows: an open question for the owner.
+- Sign-ins last a year (`ADMIN_SESSION_DAYS`) and are kept in the browser's localStorage, so they're separate per browser
+  and per address. That's why `_worker.js` redirects `www` pages to the main address. `/admin` has its own
+  `admin.webmanifest` (swapped in by `prerender.mjs`), so installing it on a phone opens the dashboard.
 - Calendars: everyone on the team (managers and workers) has their own random feed link
   (`/api/booking/calendar.ics?token=`). The dashboard texts them a `/calendar?token=` page with Apple and Google
   Calendar buttons. Google refreshes subscribed calendars only every several hours; Apple is quicker.

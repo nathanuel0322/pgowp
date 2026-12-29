@@ -494,6 +494,11 @@ export default {
 
             return jsonResponse({ body: "Not Found", status: 404 });
         } else {
+            // Browsers keep sign-ins separately for www and the main address, so everyone goes to the main one.
+            if (url.hostname === "www.prestigiousgamingonwheelsplus.com") {
+                url.hostname = "prestigiousgamingonwheelsplus.com";
+                return Response.redirect(url.href, 301);
+            }
             const response = await env.ASSETS?.fetch(request);
             // Vite fingerprints everything in /assets/, so browsers can cache those files forever.
             if (response && response.ok && url.pathname.startsWith("/assets/")) {

@@ -78,3 +78,18 @@ describe("every /api route", () => {
         expect(other.headers.get("Access-Control-Allow-Origin")).toBe("null");
     });
 });
+
+describe("www address", () => {
+    const visit = (url) => worker.fetch(new Request(url, { redirect: "manual" }), { ...env, ASSETS: { fetch: async () => new Response("page") } });
+
+    it("sends pages to the main address, keeping a sign-in link's code", async () => {
+        const res = await visit("https://www.prestigiousgamingonwheelsplus.com/admin?code=abc.123");
+        expect(res.status).toBe(301);
+        expect(res.headers.get("Location")).toBe("https://prestigiousgamingonwheelsplus.com/admin?code=abc.123");
+    });
+
+    it("serves the main address and API calls without a redirect", async () => {
+        expect((await visit("https://prestigiousgamingonwheelsplus.com/admin")).status).toBe(200);
+        expect((await visit("https://www.prestigiousgamingonwheelsplus.com/api/nope")).status).toBe(404);
+    });
+});

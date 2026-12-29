@@ -1,0 +1,11 @@
+{
+    "id": "/admin",
+    "name": "PGOW Plus Bookings",
+    "short_name": "Bookings",
+    "icons": [{ "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }],
+    "theme_color": "#07070b",
+    "background_color": "#07070b",
+    "display": "standalone",
+    "start_url": "/admin",
+    "scope": "/admin"
+}
